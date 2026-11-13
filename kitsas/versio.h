@@ -34,4 +34,7 @@
 
 #define PRO_VERSIO false // Suoraan kirjautumiseen
 
+// Muokattu versio: lisenssin lisäehtojen mukainen merkintä Tietoja-ikkunassa
+#define KITSAS_MUOKATTU "https://github.com/anttijussivoutilainen-30/kitupiikki"
+
 #endif // VERSIO_H

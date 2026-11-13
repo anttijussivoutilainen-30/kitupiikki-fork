@@ -345,7 +345,14 @@ void AloitusSivu::abouttiarallaa()
     if( !kooste.isEmpty())
         versioteksti.append("<br>Kooste " + kooste);
 
-    aboutUi.versioLabel->setText(versioteksti);    
+#ifdef KITSAS_MUOKATTU
+    versioteksti.append(QString("<p style=\"color:#c0392b\"><b>Tämä on muokattu versio Kitsaasta.</b><br>"
+                                "Kitsas Oy ei tarjoa tukea tälle versiolle eikä vastaa sen toiminnasta.<br>"
+                                "Muokattu versio: <a href=\"%1\">%1</a></p>").arg(KITSAS_MUOKATTU));
+    aboutUi.versioLabel->setOpenExternalLinks(true);
+#endif
+
+    aboutUi.versioLabel->setText(versioteksti);
 
     aboutDlg.exec();
 }

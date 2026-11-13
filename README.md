@@ -1,6 +1,10 @@
 # Kitsas
 Ykkösversio julkaistu nimellä [Kitupiikki](https://kitupiikki.info)
 
+> **Tämä on muokattu versio Kitsaasta.**
+> Tämä haarautuma ([anttijussivoutilainen-30/kitupiikki](https://github.com/anttijussivoutilainen-30/kitupiikki)) poikkeaa alkuperäisestä ohjelmistosta ([artoh/kitupiikki](https://github.com/artoh/kitupiikki)).
+> Kitsas Oy ei tarjoa tukea tälle muokatulle versiolle eikä vastaa sen toiminnasta. Ilmoita tämän version ongelmista tämän haarautuman [issueihin](https://github.com/anttijussivoutilainen-30/kitupiikki/issues), älä Kitsas Oy:lle.
+
 ![Kitsas](https://raw.githubusercontent.com/artoh/kitupiikki/master/kitsas/pic/kitsas150.png)
 
 [![versio](https://img.shields.io/github/release/artoh/kitupiikki.svg?label=Julkaistu%20versio)](https://github.com/artoh/kitupiikki/releases)
