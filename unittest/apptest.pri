@@ -24,3 +24,4 @@ INCLUDEPATH += $$PWD/../kitsas
 VPATH += $$PWD/../kitsas
 
 include(../kitsas/sources.pri)
+include(../kitsas/pdftuonti.pri)

@@ -69,8 +69,9 @@ AlvLaskelmaTest::~AlvLaskelmaTest()
 }
 
 void AlvLaskelmaTest::initTestCase() {
-    char *argv[] = {"Test"};
-    int argc = 1;
+    static char arg0[] = "Test";
+    static char *argv[] = {arg0};
+    static int argc = 1;
     new QApplication(argc, argv);
     Kielet::alustaKielet(":/tr/tulkki.json");
     kp()->asetaInstanssi(new Kirjanpito());
@@ -78,12 +79,12 @@ void AlvLaskelmaTest::initTestCase() {
 
 void AlvLaskelmaTest::init()
 {
-    const QString FILE = "/tmp/alv_laskelma_testi_1.kitsas";
+    const QString FILE = QDir::tempPath() + "/alv_laskelma_testi_1.kitsas";
 
     QFile::remove(FILE);
     QFile::copy(":/testidata/oy.kitsas",FILE);
     QFile::setPermissions(FILE, QFileDevice::WriteUser | QFileDevice::ReadUser );
-    kp()->avaaTietokanta("/tmp/alv_laskelma_testi_1.kitsas");
+    kp()->avaaTietokanta(FILE);
 }
 
 void AlvLaskelmaTest::bruttoMyynti()
