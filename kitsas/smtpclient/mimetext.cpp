@@ -17,6 +17,10 @@
 */
 
 #include "mimetext.h"
+#include "mimeqpencoder.h"
+#include "mimeqpformatter.h"
+
+#include <QStringList>
 
 // #include <QStringEncoder> // Qt 6
 
@@ -27,7 +31,9 @@ MimeText::MimeText(const QString &txt)
     this->text = txt;
     this->cType = "text/plain";
     this->cCharset = "utf-8";
-    this->cEncoding = _8Bit;
+    // Quoted-printable pitää rivit lyhyinä eikä lähetä 8-bittisiä merkkejä
+    // sellaisenaan, joten palvelimet eivät muokkaa tekstiä matkalla
+    this->cEncoding = QuotedPrintable;
 }
 
 MimeText::~MimeText() { }
@@ -53,8 +59,31 @@ const QString & MimeText::getText() const
 /* [3] Protected Methods */
 
 void MimeText::writeContent(QIODevice &device) const {
-//    MimePart::writeContent(device, QStringEncoder(this->cCharset.toStdString().c_str()).encode(text));
-      MimePart::writeContent( device, text.toUtf8() );
+    // Sähköpostissa rivinvaihdon on oltava CRLF (RFC 5321). Tekstieditorista
+    // tulee pelkkiä LF-merkkejä, joita moni palvelin poistaa tai yhdistää riveiksi.
+    QString normalisoitu = text;
+    normalisoitu.replace("\r\n", "\n");
+    normalisoitu.replace('\r', '\n');
+
+    if( cEncoding != QuotedPrintable) {
+        normalisoitu.replace("\n", "\r\n");
+        MimePart::writeContent( device, normalisoitu.toUtf8() );
+        return;
+    }
+
+    // Quoted-printable: jokainen rivi koodataan erikseen ja rivinvaihdot
+    // kirjoitetaan "kovina" CRLF-vaihtoina
+    const QStringList rivit = normalisoitu.split('\n');
+    for(const QString& rivi : rivit) {
+        QByteArray koodattu = MimeQpEncoder().encode( rivi.toUtf8() );
+        // Rivin lopun välilyönti on koodattava (RFC 2045, 6.7)
+        if( koodattu.endsWith(' ')) {
+            koodattu.chop(1);
+            koodattu.append("=20");
+        }
+        MimeQPFormatter(&device).write(koodattu);
+        device.write("\r\n");
+    }
 }
 
 /* [3] --- */

@@ -62,6 +62,16 @@ QString SahkopostiToimittaja::viestinOtsikko()
     return otsikko;
 }
 
+QString SahkopostiToimittaja::viestinTeksti()
+{
+    const Lasku lasku = tosite()->constLasku();
+    QString viesti = lasku.tulkkaaMuuttujat(lasku.saate());
+    // Jos laskulla ei ole omaa saatetta, käytetään asetusten oletussaatetta
+    if( viesti.isEmpty())
+        viesti = lasku.tulkkaaMuuttujat( kp()->asetukset()->asetus(AsetusModel::EmailSaate) );
+    return viesti;
+}
+
 void SahkopostiToimittaja::lahetaSmtp()
 {
     SmtpClient smtp( ema_.palvelin(),  ema_.portti(), (SmtpClient::ConnectionType) ema_.suojaus());
@@ -98,11 +108,7 @@ void SahkopostiToimittaja::lahetaSmtp()
 
     message.setSubject(otsikko);
 
-    QString viesti = lasku.tulkkaaMuuttujat(lasku.saate());
-    if(viesti.isEmpty())
-        viesti = lasku.tulkkaaMuuttujat( kp()->asetukset()->asetus("EmailSaate") );
-
-    MimeText text(viesti);
+    MimeText text(viestinTeksti());
     message.addPart(&text);
 
     QString filename = tulkkaa("laskuotsikko",kieli).toLower() + lasku.numero() + ".pdf";
@@ -212,7 +218,7 @@ void SahkopostiToimittaja::lahetaViesti()
     const QString kopioEmail = kp()->asetukset()->asetus(AsetusModel::EmailKopio);
     if( !kopioEmail.isEmpty())
         viesti.insert("bcc", kopioEmail);
-    viesti.insert("text", lasku.tulkkaaMuuttujat(lasku.saate()));
+    viesti.insert("text", viestinTeksti());
 
     QString osoite = kp()->pilvi()->finvoiceOsoite() + "/email" ;
 

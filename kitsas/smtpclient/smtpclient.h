@@ -133,6 +133,9 @@ public:
     void login(const QString &user, const QString &password, AuthMethod method = AuthLogin);
     void sendMail(const MimeMessage & email);
     void quit();
+
+    /** Tuplaa rivin alun pisteet DATA-vaihetta varten (RFC 5321, 4.5.2) */
+    static QByteArray dotStuff(const QByteArray& data);
     void reset();
 
     bool waitForReadyConnected(int msec = 30000);

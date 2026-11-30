@@ -21,6 +21,8 @@
 #include <QDebug>
 #include <QDateTime>
 #include <QBuffer>
+#include <QUuid>
+#include <QLocale>
 #include "quotedprintable.h"
 #include <typeinfo>
 
@@ -29,8 +31,10 @@
 MimeMessage::MimeMessage(bool createAutoMimeContent) :
     hEncoding(MimePart::_8Bit)
 {
+    // multipart/mixed: teksti ja liitetiedostot. (Oletus related on tarkoitettu
+    // HTML-viestin upotetuille kuville, jolloin liitteitä ei näytetä liitteinä.)
     if (createAutoMimeContent)
-        this->content = new MimeMultiPart();
+        this->content = new MimeMultiPart(MimeMultiPart::Mixed);
 }
 
 MimeMessage::~MimeMessage()
@@ -218,9 +222,30 @@ void MimeMessage::writeToDevice(QIODevice &out) const {
     header.append("\r\n");
     /* ---------------------------------- */
 
+    bool onDate = false;
+    bool onMessageId = false;
     foreach (QString hdr, customHeaders) {
+        onDate |= hdr.startsWith("Date:", Qt::CaseInsensitive);
+        onMessageId |= hdr.startsWith("Message-ID:", Qt::CaseInsensitive);
         header.append(hdr.toLocal8Bit());
         header.append("\r\n");
+    }
+
+    // Date ja Message-ID ovat pakollisia/suositeltavia (RFC 5322, 3.6);
+    // niiden puuttuminen nostaa roskapostipisteitä
+    if (!onDate) {
+        // Esim. "Tue, 01 Dec 2026 12:00:00 +0200" (viikonpäivä englanniksi)
+        const QDateTime nyt = QDateTime::currentDateTime();
+        header.append("Date: ");
+        header.append((QLocale::c().toString(nyt, "ddd") + ", " + nyt.toString(Qt::RFC2822Date)).toLatin1());
+        header.append("\r\n");
+    }
+    if (!onMessageId) {
+        const QString osoite = sender.getAddress();
+        const int at = osoite.lastIndexOf('@');
+        const QString domain = at > -1 ? osoite.mid(at + 1) : QString("kitsas.localhost");
+        header.append(QString("Message-ID: <%1@%2>\r\n")
+                      .arg(QUuid::createUuid().toString(QUuid::WithoutBraces), domain).toLatin1());
     }
 
     header.append("MIME-Version: 1.0\r\n");

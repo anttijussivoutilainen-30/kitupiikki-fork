@@ -20,6 +20,7 @@
 
 #include <QFileInfo>
 #include <QByteArray>
+#include <QBuffer>
 #include <QTimer>
 #include <QEventLoop>
 #include <QMetaEnum>
@@ -142,6 +143,15 @@ void SmtpClient::login(const QString &user, const QString &password, AuthMethod 
 {
     this->authInfo = AuthInfo(user, password, method);
     login();
+}
+
+QByteArray SmtpClient::dotStuff(const QByteArray &data)
+{
+    QByteArray ulos(data);
+    ulos.replace("\r\n.", "\r\n..");
+    if (ulos.startsWith('.'))
+        ulos.prepend('.');
+    return ulos;
 }
 
 void SmtpClient::sendMail(const MimeMessage & email)
@@ -395,7 +405,14 @@ void SmtpClient::changeState(SmtpClient::ClientState state) {
         break;
 
     case _MAIL_4_SEND_DATA:
-        email->writeToDevice(*socket);
+    {
+        // Kirjoitetaan viesti ensin puskuriin, jotta pisteellä alkavat
+        // rivit voidaan tuplata ennen lähettämistä (RFC 5321, 4.5.2)
+        QBuffer puskuri;
+        puskuri.open(QIODevice::WriteOnly);
+        email->writeToDevice(puskuri);
+        socket->write( dotStuff(puskuri.data()) );
+    }
 
 #ifndef QT_NO_DEBUG
         qDebug() << "[Socket] OUT:";

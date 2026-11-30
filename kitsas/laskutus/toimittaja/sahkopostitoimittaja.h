@@ -32,6 +32,7 @@ protected:
     void laheta();
 
     QString viestinOtsikko();
+    QString viestinTeksti();
 
     void lahetaSmtp();
     void lahetaKitsas();
