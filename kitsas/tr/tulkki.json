@@ -94,6 +94,10 @@
         "sv": "Förverkligad %",
         "en": "Realized %"
     },
+    "Budjetti koko tilikaudelta": {
+        "sv": "Budget för hela räkenskapsperioden",
+        "en": "Budget for the whole financial period"
+    },
     "Kustannuspaikat": {
         "sv": "Konstnadsställen",
         "en": "Cost pools"

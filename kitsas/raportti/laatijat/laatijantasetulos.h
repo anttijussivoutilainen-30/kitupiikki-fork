@@ -3,6 +3,7 @@
 
 #include "laatijanraportti.h"
 #include "model/euro.h"
+#include "db/tilikausi.h"
 
 class LaatijanTaseTulos : public LaatijanRaportti
 {
@@ -19,6 +20,10 @@ private:
     void laadiTililista();
     void kirjoitaYlatunniste();
     QString sarakeTyyppiTeksti(const RaporttiValintaSarake::SarakeTyyppi& tyyppi) const;
+    Tilikausi budjettiKausi(const RaporttiValintaSarake& sarake) const;
+    bool budjettiKokoKaudelta(const RaporttiValintaSarake& sarake) const;
+    QString sarakeOtsikko(const RaporttiValintaSarake& sarake) const;
+    void kirjoitaBudjettiHuomautus();
 
 private:
     QVariantMap kmap_;

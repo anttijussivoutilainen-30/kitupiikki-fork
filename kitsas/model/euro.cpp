@@ -195,6 +195,11 @@ Euro& Euro::operator<<(const QVariant& variant) {
 
 qlonglong Euro::stringToCents(const QString &euroString)
 {
+    // QVariant(double).toString() voi tuottaa eksponenttimuodon,
+    // esim. 100000.0 -> "1e+05"
+    if( euroString.contains('e', Qt::CaseInsensitive))
+        return qRound64( euroString.toDouble() * 100.0 );
+
     const int decimalIndex = euroString.indexOf('.');
     const int length = euroString.length();
     const int decimals = length - decimalIndex - 1;

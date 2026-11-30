@@ -88,7 +88,9 @@ void LaatijanTaseTulos::laadi()
 
             if( sarake.tyyppi() != RaporttiValintaSarake::Toteutunut) {
                 tilauslaskuri_++;
-                KpKysely* kysely = kpk( QString("/budjetti/%1").arg(sarake.alkuPvm().toString(Qt::ISODate)));
+                // Budjetti tallennetaan tilikauden alkupäivälle, joten haetaan
+                // sen tilikauden budjetti, jolle sarake alkaa
+                KpKysely* kysely = kpk( QString("/budjetti/%1").arg(budjettiKausi(sarake).alkaa().toString(Qt::ISODate)));
                 if( kohdennuksella > -1)
                     kysely->lisaaAttribuutti("kohdennus", kohdennuksella);
 
@@ -126,6 +128,10 @@ void LaatijanTaseTulos::dataSaapuu(int sarake, QVariant *variant)
         QMapIterator<QString,QVariant> kiter(map);
         while(kiter.hasNext()) {
             kiter.next();
+
+            // Vastauksen pitää olla kohdennuksittain eriteltyä { kohdennus : { tili : euro } }
+            if( kiter.value().userType() != QMetaType::QVariantMap)
+                continue;
 
             int kohdennus = kiter.key().toInt();
             QHash<int, QVector<Euro> > eurot = kohdennetut_.value(kohdennus);
@@ -201,6 +207,7 @@ void LaatijanTaseTulos::dataSaapuu(int sarake, QVariant *variant)
         } else {
             kirjoitaRaportti();
         }
+        kirjoitaBudjettiHuomautus();
         valmis();
     }
 
@@ -354,7 +361,7 @@ void LaatijanTaseTulos::kirjoitaRaportti()
                         er.lisaa( eurot_.value(tilinumero).value(taulukkoindeksi), true );
                         break;
                     case RaporttiValintaSarake::Budjetti:
-                        er.lisaa( eurot_.value(tilinumero).value(taulukkoindeksi), false);
+                        er.lisaa( eurot_.value(tilinumero).value(taulukkoindeksi), true);
                         break;
                     case RaporttiValintaSarake::BudjettiEro:
                         er.lisaa( eurot_.value(tilinumero).value(taulukkoindeksi) - eurot_.value(tilinumero).value(taulukkoindeksi+1), true);
@@ -405,7 +412,7 @@ void LaatijanTaseTulos::kirjoitaYlatunniste()
         csvrivi.lisaa("");
 
         for(const auto& sarake : valinnat().sarakkeet()) {
-            const QString tyyppiTeksti = erikoissarakkeita ? sarakeTyyppiTeksti(sarake.tyyppi()) : QString() ;
+            const QString tyyppiTeksti = erikoissarakkeita ? sarakeOtsikko(sarake) : QString() ;
             csvrivi.lisaa( QString("%1 - %2 %3").arg( sarake.alkuPvm().toString("dd.MM.yyyy"))
                                               .arg( sarake.loppuPvm().toString("dd.MM.yyyy"))
                                               .arg( tyyppiTeksti ), 1, true );
@@ -435,7 +442,7 @@ void LaatijanTaseTulos::kirjoitaYlatunniste()
         RaporttiRivi tyyppirivi(RaporttiRivi::KAIKKI);
         tyyppirivi.lisaa("");
         for(const auto& sarake : valinnat().sarakkeet()) {
-            tyyppirivi.lisaa( sarakeTyyppiTeksti(sarake.tyyppi()), 1, true );
+            tyyppirivi.lisaa( sarakeOtsikko(sarake), 1, true );
         }
         rk.lisaaOtsake( tyyppirivi);
     }
@@ -451,4 +458,50 @@ QString LaatijanTaseTulos::sarakeTyyppiTeksti(const RaporttiValintaSarake::Sarak
         case RaporttiValintaSarake::ToteumaProsentti: return kaanna("Toteutunut %");
     }
     return QString();
+}
+
+Tilikausi LaatijanTaseTulos::budjettiKausi(const RaporttiValintaSarake &sarake) const
+{
+    return kp()->tilikaudet()->tilikausiPaivalle(sarake.alkuPvm());
+}
+
+bool LaatijanTaseTulos::budjettiKokoKaudelta(const RaporttiValintaSarake &sarake) const
+{
+    // Budjetti on aina koko tilikauden budjetti. Jos sarakkeen jakso on
+    // muu kuin tilikausi, siitä kerrotaan raportissa.
+    if( sarake.tyyppi() == RaporttiValintaSarake::Toteutunut)
+        return false;
+    const Tilikausi kausi = budjettiKausi(sarake);
+    if( !kausi.alkaa().isValid())
+        return false;
+    return sarake.alkuPvm() != kausi.alkaa() || sarake.loppuPvm() != kausi.paattyy();
+}
+
+QString LaatijanTaseTulos::sarakeOtsikko(const RaporttiValintaSarake &sarake) const
+{
+    const QString teksti = sarakeTyyppiTeksti(sarake.tyyppi());
+    return budjettiKokoKaudelta(sarake) ? teksti + " *" : teksti;
+}
+
+void LaatijanTaseTulos::kirjoitaBudjettiHuomautus()
+{
+    QList<QDate> kaudet;
+    for(const auto& sarake : valinnat().sarakkeet()) {
+        if( budjettiKokoKaudelta(sarake) && !kaudet.contains(budjettiKausi(sarake).alkaa()))
+            kaudet.append(budjettiKausi(sarake).alkaa());
+    }
+    if( kaudet.isEmpty())
+        return;
+
+    rk.lisaaTyhjaRivi();
+    for(const QDate& alkaa : kaudet) {
+        const Tilikausi kausi = kp()->tilikaudet()->tilikausiPaivalle(alkaa);
+        RaporttiRivi rivi;
+        rivi.lisaa( QString("* %1 %2 - %3")
+                    .arg( kaanna("Budjetti koko tilikaudelta"),
+                          kausi.alkaa().toString("dd.MM.yyyy"),
+                          kausi.paattyy().toString("dd.MM.yyyy")),
+                    valinnat().sarakkeet().count() + 1);
+        rk.lisaaRivi(rivi);
+    }
 }

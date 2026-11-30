@@ -177,19 +177,23 @@ QVariant SaldotRoute::kustannuspaikat(const QDate &mista, const QDate &mihin, bo
     if( !kysely.exec(kysymys) )
         throw SQLiteVirhe(kysely);
 
+    // Lasketaan sentteinä ja palautetaan Euro-merkkijonoina, jotta isot
+    // tasasummat eivät muutu eksponenttimuotoon (esim. "1e+05")
+    QMap<QString, QMap<QString, qlonglong>> sentit;
     while( kysely.next()) {
         QString kohdennus = kysely.value("kohdennus").toString();
         if( !projektit && !kysely.value("kuuluu").isNull())
             kohdennus = kysely.value("kuuluu").toString();
 
         QString tilistr = kysely.value("tili").toString();
+        sentit[kohdennus][tilistr] += kysely.value("ks").toLongLong() - kysely.value("ds").toLongLong();
+    }
 
-        QVariantMap kmap = kohdennukset.value(kohdennus).toMap();
-        kmap.insert(tilistr, (  qRound64(kmap.value(tilistr).toDouble() * 100.0 ) +
-                                qRound64(kysely.value("ks").toDouble() ) -
-                                qRound64(kysely.value("ds").toDouble() )) / 100.0 );
-
-        kohdennukset.insert( kohdennus, kmap);
+    for(auto kiter = sentit.cbegin(); kiter != sentit.cend(); ++kiter) {
+        QVariantMap kmap;
+        for(auto titer = kiter.value().cbegin(); titer != kiter.value().cend(); ++titer)
+            kmap.insert(titer.key(), Euro::fromCents(titer.value()).toString());
+        kohdennukset.insert(kiter.key(), kmap);
     }
 
 

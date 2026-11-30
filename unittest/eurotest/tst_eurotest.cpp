@@ -41,6 +41,8 @@ private slots:
     void str2();
     void neg_to_str();
     void euro_eq_euro();
+    void exponent_string_to_euro();
+    void double_variant_to_euro();
 };
 
 EuroTest::EuroTest()
@@ -196,6 +198,24 @@ void EuroTest::euro_eq_euro()
     QVERIFY( a == b );
     QVERIFY(a != c);
     QVERIFY(c != d);
+}
+
+void EuroTest::exponent_string_to_euro()
+{
+    QCOMPARE( Euro("1e+05").cents(), 10000000);
+    QCOMPARE( Euro("-1e+05").cents(), -10000000);
+    QCOMPARE( Euro("1e+06").cents(), 100000000);
+    QCOMPARE( Euro("2.5e+06").cents(), 250000000);
+}
+
+void EuroTest::double_variant_to_euro()
+{
+    // Reitit palauttavat osan summista doubleina, jotka luetaan
+    // Euro(QVariant::toString()) -muodossa
+    for( double d : {100000.0, -100000.0, 200000.0, 1000000.0, 1500000.0, 1234.5, 0.1}) {
+        const Euro euro( QVariant(d).toString() );
+        QCOMPARE( euro.cents(), qRound64(d * 100.0));
+    }
 }
 
 
