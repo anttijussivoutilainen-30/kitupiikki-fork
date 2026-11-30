@@ -109,12 +109,22 @@ QVariant SaldotRoute::get(const QString &/*polku*/, const QUrlQuery &urlquery)
     }
 
     if( !urlquery.hasQueryItem("tase")) {
-        Kohdennus kohdennus = kp()->kohdennukset()->kohdennus( urlquery.queryItemValue("kohdennus").toInt() );
+        const bool kohdennuksella = urlquery.hasQueryItem("kohdennus");
+        const int kohdennusId = urlquery.queryItemValue("kohdennus").toInt();
+        Kohdennus kohdennus = kp()->kohdennukset()->kohdennus( kohdennusId );
+
+        // Kohdennus "Yleinen" (EIKOHDENNETA) rajataan kuten /viennit:
+        // vain viennit, joita ei ole kohdennettu kustannuspaikalle tai projektille.
+        // Ilman kohdennus-parametria ei rajata lainkaan.
+        const bool kohdennusRajaus = kohdennuksella &&
+                ( kohdennus.tyyppi() == Kohdennus::KUSTANNUSPAIKKA ||
+                  kohdennus.tyyppi() == Kohdennus::PROJEKTI ||
+                  kohdennus.tyyppi() == Kohdennus::EIKOHDENNETA );
 
         QString kysymys("SELECT tili, SUM(kreditsnt), SUM(debetsnt) FROM Vienti JOIN Tosite ON Vienti.tosite=Tosite.id ");
-        if( kohdennus.tyyppi() == Kohdennus::KUSTANNUSPAIKKA || kohdennus.tyyppi() == Kohdennus::PROJEKTI ) {
+        if( kohdennusRajaus ) {
             kysymys.append("JOIN Kohdennus ON Vienti.kohdennus=Kohdennus.id");
-        } else if( kohdennus.tyyppi() == Kohdennus::MERKKAUS) {
+        } else if( kohdennuksella && kohdennus.tyyppi() == Kohdennus::MERKKAUS) {
             kysymys.append("LEFT OUTER JOIN Merkkaus ON Vienti.id=Merkkaus.vienti ");
         }
 
@@ -127,9 +137,9 @@ QVariant SaldotRoute::get(const QString &/*polku*/, const QUrlQuery &urlquery)
             kysymys += "<=";
         kysymys += QString(" '%1' ").arg(pvm.toString(Qt::ISODate));
 
-        if( kohdennus.tyyppi() == Kohdennus::KUSTANNUSPAIKKA || kohdennus.tyyppi() == Kohdennus::PROJEKTI ) {
-            kysymys += QString(" AND (kohdennus.id=%1 OR kohdennus.kuuluu=%1) ").arg(kohdennus.id());
-        } else if( kohdennus.tyyppi() == Kohdennus::MERKKAUS) {
+        if( kohdennusRajaus ) {
+            kysymys += QString(" AND (kohdennus.id=%1 OR kohdennus.kuuluu=%1) ").arg(kohdennusId);
+        } else if( kohdennuksella && kohdennus.tyyppi() == Kohdennus::MERKKAUS) {
             kysymys += QString(" AND Merkkaus.kohdennus=%1 ").arg(kohdennus.id());
         }
 
