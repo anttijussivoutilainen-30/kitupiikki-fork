@@ -28,6 +28,7 @@
 class KohdennusProxyModel : public QSortFilterProxyModel
 {
 public:
+    // KUSTANNUSPAIKAT: kustannuspaikat ja Yleinen (projektien ylempi kohdennus)
     enum Naytettavat { KAIKKI, KOHDENNUKSET_PROJEKTIT, MERKKAUKSET, KUSTANNUSPAIKAT };
 
     /**

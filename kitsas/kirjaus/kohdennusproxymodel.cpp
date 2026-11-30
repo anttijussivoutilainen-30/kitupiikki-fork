@@ -94,8 +94,9 @@ bool KohdennusProxyModel::filterAcceptsRow(int source_row, const QModelIndex & s
         return false;
     else if( naytettavat == MERKKAUKSET && tyyppi != Kohdennus::MERKKAUS)
         return false;
-    else if( naytettavat == KUSTANNUSPAIKAT && tyyppi != Kohdennus::KUSTANNUSPAIKKA)
-        return false;
+    else if( naytettavat == KUSTANNUSPAIKAT && tyyppi != Kohdennus::KUSTANNUSPAIKKA
+             && tyyppi != Kohdennus::EIKOHDENNETA)
+        return false;   // Yleinen mukana, koska projekti voi kuulua myös sille
 
 
 
