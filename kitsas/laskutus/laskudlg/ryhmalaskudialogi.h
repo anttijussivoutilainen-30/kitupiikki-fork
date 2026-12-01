@@ -33,6 +33,7 @@ protected:
     void tallenna(int tilaan) override;
 
     void tallennaSeuraava();
+    void kaannaKielelle(const QString& lahdekieli, const QString& kohdekieli);
 
     QList<LaskutettavatModel::Laskutettava> jono_;
     RyhmalaskuTab* ryhmalaskuTab_;

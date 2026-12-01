@@ -774,25 +774,36 @@ void KantaLaskuDialogi::toimitusPaivaMuuttuu(const QDate &pvm)
 
 void KantaLaskuDialogi::kieliVaihtuu()
 {
-    QStringList kielet;
-    kielet << "fi" << "en" << "sv";
+    const QString nykykieli = ui->kieliCombo->currentData().toString().toLower();
+    const QStringList kaannetyt = oletustekstitKielella(
+                { ui->saateOtsikkoEdit->text(), ui->saateEdit->toPlainText(), ui->lisatietoEdit->toPlainText() },
+                nykykieli);
+
+    if( !kaannetyt.isEmpty()) {
+        ui->saateOtsikkoEdit->setText( kaannetyt.at(0) );
+        ui->saateEdit->setPlainText( kaannetyt.at(1) );
+        ui->lisatietoEdit->setPlainText( kaannetyt.at(2) );
+    }
+}
+
+QStringList KantaLaskuDialogi::oletustekstitKielella(const QStringList &tekstit, const QString &kieli)
+{
+    // Tekstit: saatteen otsikko, saate, lisätiedot. Käännetään vain, jos kaikki
+    // kolme ovat edelleen jonkin kielen oletustekstit (eli niitä ei ole muokattu).
+    const QStringList kielet = { "fi", "en", "sv" };
 
     const Monikielinen saateOtsikko( kp()->asetukset()->asetus("Laskuteksti/Saate_otsikko") );
     const Monikielinen saate( kp()->asetukset()->asetus("Laskuteksti/Saate"));
     const Monikielinen lisatiedot( kp()->asetukset()->asetus("Laskuteksti/Lisatiedot"));
 
-    const QString nykykieli = ui->kieliCombo->currentData().toString().toLower();
-
-    for( auto & kieli : kielet) {
-        if( saateOtsikko.kaannos(kieli) == ui->saateOtsikkoEdit->text() &&
-            saate.kaannos(kieli) == ui->saateEdit->toPlainText() &&
-            lisatiedot.kaannos(kieli) == ui->lisatietoEdit->toPlainText() ) {
-            ui->saateOtsikkoEdit->setText( saateOtsikko.kaannos(nykykieli) );
-            ui->saateEdit->setPlainText( saate.kaannos(nykykieli) );
-            ui->lisatietoEdit->setPlainText( lisatiedot.kaannos(nykykieli));
-            return;
+    for( auto & lahdekieli : kielet) {
+        if( saateOtsikko.kaannos(lahdekieli) == tekstit.value(0) &&
+            saate.kaannos(lahdekieli) == tekstit.value(1) &&
+            lisatiedot.kaannos(lahdekieli) == tekstit.value(2) ) {
+            return { saateOtsikko.kaannos(kieli), saate.kaannos(kieli), lisatiedot.kaannos(kieli) };
         }
     }
+    return QStringList();
 }
 
 void KantaLaskuDialogi::naytaLiite()

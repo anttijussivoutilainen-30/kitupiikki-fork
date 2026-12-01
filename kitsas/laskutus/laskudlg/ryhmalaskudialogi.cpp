@@ -20,7 +20,10 @@
 #include "ui_laskudialogi.h"
 
 #include "model/tosite.h"
+#include "model/tositerivit.h"
 #include "db/kirjanpito.h"
+#include "laskutus/tuotemodel.h"
+#include "laskutus/tuote.h"
 #include "rivivientigeneroija.h"
 
 #include <QMessageBox>
@@ -84,8 +87,14 @@ void RyhmaLaskuDialogi::tallennaSeuraava()
 
     tallennusTosite_->lataa(tosite()->tallennettava());
 
+    // Dialogin tekstit ovat dialogin kielellä; käännetään asiakkaan kielelle
+    const QString lahdekieli = tallennusTosite_->lasku().kieli().toLower();
+    const QString kohdekieli = nykyinen.kieli().toLower();
+
     tallennusTosite_->lasku().setLahetystapa(nykyinen.lahetystapa());
     tallennusTosite_->lasku().setKieli( nykyinen.kieli() );
+    if( !kohdekieli.isEmpty() && lahdekieli != kohdekieli)
+        kaannaKielelle(lahdekieli, kohdekieli);
     tallennusTosite_->asetaKumppani( nykyinen.map() );
     tallennusTosite_->lasku().setEmail( nykyinen.email() );
     tallennusTosite_->lasku().setOsoite( nykyinen.osoite() );
@@ -94,5 +103,37 @@ void RyhmaLaskuDialogi::tallennaSeuraava()
     rivigeneroija.generoiViennit(tallennusTosite_);
 
     tallennusTosite_->tallennaLasku(Tosite::VALMISLASKU);
+}
+
+void RyhmaLaskuDialogi::kaannaKielelle(const QString &lahdekieli, const QString &kohdekieli)
+{
+    Lasku& lasku = tallennusTosite_->lasku();
+
+    // Saate ja lisätiedot käännetään, jos ne ovat muokkaamattomat oletustekstit.
+    // Puuttuva käännös ei tyhjennä tekstiä.
+    const QStringList kaannetyt = KantaLaskuDialogi::oletustekstitKielella(
+                { lasku.saateOtsikko(), lasku.saate(), lasku.lisatiedot() }, kohdekieli);
+    if( !kaannetyt.isEmpty()) {
+        if( !kaannetyt.at(0).isEmpty()) lasku.setSaateOtsikko( kaannetyt.at(0) );
+        if( !kaannetyt.at(1).isEmpty()) lasku.setSaate( kaannetyt.at(1) );
+        if( !kaannetyt.at(2).isEmpty()) lasku.setLisatiedot( kaannetyt.at(2) );
+    }
+
+    // Tuoterivien nimikkeet käännetään, jos nimikettä ei ole muutettu
+    // tuotteen dialogin kieliseen nimikkeeseen verrattuna
+    TositeRivit* rivit = tallennusTosite_->rivit();
+    for(int i = 0; i < rivit->rowCount(); i++) {
+        TositeRivi rivi = rivit->rivi(i);
+        if( !rivi.tuote())
+            continue;
+        const Tuote tuote = kp()->tuotteet()->tuote( rivi.tuote() );
+        if( rivi.nimike() != tuote.nimike(lahdekieli))
+            continue;
+        const QString uusiNimike = tuote.nimike(kohdekieli);
+        if( !uusiNimike.isEmpty() && uusiNimike != rivi.nimike()) {
+            rivi.setNimike(uusiNimike);
+            rivit->asetaRivi(i, rivi);
+        }
+    }
 }
 

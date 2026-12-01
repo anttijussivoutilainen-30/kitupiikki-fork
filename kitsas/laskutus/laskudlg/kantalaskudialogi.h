@@ -19,6 +19,7 @@
 
 #include <QDialog>
 #include <QVariantMap>
+#include <QStringList>
 
 
 #include "naytin/esikatseltava.h"
@@ -44,6 +45,15 @@ public:
 
     void tulosta(QPagedPaintDevice* printer) const override;
     virtual QString otsikko() const override;
+
+    /**
+     * @brief Laskun oletustekstit toisella kielellä
+     * @param tekstit Saatteen otsikko, saate ja lisätiedot
+     * @param kieli Kielikoodi pienillä kirjaimilla (fi, sv, en)
+     * @return Tekstit samassa järjestyksessä kielellä kieli, tai tyhjä lista,
+     *         jos tekstit eivät ole minkään kielen oletustekstit (on muokattu)
+     */
+    static QStringList oletustekstitKielella(const QStringList& tekstit, const QString& kieli);
 
 
 signals:
