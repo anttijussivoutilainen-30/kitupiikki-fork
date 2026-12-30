@@ -66,7 +66,7 @@ int main(int argc, char *argv[])
     // #120 GNOME-ongelmien takia ei käytetä Linuxissa natiiveja dialogeja
     a.setAttribute(Qt::AA_DontUseNativeDialogs);
 #endif
-        
+
     QCommandLineParser parser;
     parser.addOptions({
                           {"api",
@@ -114,6 +114,7 @@ int main(int argc, char *argv[])
 #endif
 
     Kirjanpito::asetaInstanssi(&kirjanpito);
+    UlkoasuMaaritys::alustaTeema(a);
 
 #if defined (Q_OS_WIN)
     // Kierretään Qt:n bugi resurssitiedostosta ladattujen fonttien käytössä
@@ -134,10 +135,6 @@ int main(int argc, char *argv[])
         QString monoPolku = tempPolku + "/FreeMono.ttf";
         QFile::copy(":/aloitus/FreeMono.ttf", monoPolku);
         QFontDatabase::addApplicationFont(monoPolku);
-
-        QString code128Polku = tempPolku + "/code128_XL.ttf";
-        QFile::copy(":/lasku/code128_XL.ttf", code128Polku);
-        QFontDatabase::addApplicationFont(code128Polku);
     }
 
     else
@@ -145,13 +142,11 @@ int main(int argc, char *argv[])
     {
         QFontDatabase::addApplicationFont(":/aloitus/FreeSans.ttf");
         QFontDatabase::addApplicationFont(":/aloitus/FreeMono.ttf");
-        QFontDatabase::addApplicationFont(":/lasku/code128_XL.ttf");
     }
 #else
 
     QFontDatabase::addApplicationFont(":/aloitus/FreeSans.ttf");
     QFontDatabase::addApplicationFont(":/aloitus/FreeMono.ttf");
-    QFontDatabase::addApplicationFont(":/lasku/code128_XL.ttf");
 
 #endif
 

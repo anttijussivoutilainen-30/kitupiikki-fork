@@ -29,6 +29,7 @@
 #include <QDebug>
 #include <QHeaderView>
 #include <QTimer>
+#include <QGuiApplication>
 #include <QSettings>
 #include <QStyleHints>
 #include <QMessageBox>
@@ -38,6 +39,7 @@
 #include "pilvi/pilvimodel.h"
 #include "tositeselausmodel.h"
 #include "laskutus/laskudlg/laskudialogitehdas.h"
+#include "alv/alvilmoitustenmodel.h"
 
 SelausWg::SelausWg(QWidget *parent) :
     KitupiikkiSivu(parent),
@@ -114,7 +116,7 @@ SelausWg::SelausWg(QWidget *parent) :
 
     ui->selausView->horizontalHeader()->setSectionsMovable(true);
 
-    if (QPalette().base().color().lightness() < 128 ) {
+    if (QGuiApplication::palette().base().color().lightness() < 128 ) {
         ui->poistoGroup->setStyleSheet("QGroupBox, QLabel { background-color: rgb(200, 0, 0); color: white }") ;
     } else {
         ui->poistoGroup->setStyleSheet("QGroupBox, QLabel { background-color: rgb(255, 180, 0); color: black }");
@@ -613,10 +615,17 @@ void SelausWg::paivitaPoistoOhje()
 
     const QDate lukittuPvm = kp()->tilitpaatetty();
 
+    const bool ohitaAlvLukko = kp()->asetukset()->onko(AsetusModel::OhitaAlvLukko);
+
     for(const auto& item : valitutRivit) {
         const QDate pvm = item.data(Qt::DisplayRole).toDate();
         if( pvm <= lukittuPvm) {
             ui->poistoLabel->setText( tr("Tositteita ei voi poistaa lukitulta tilikaudelta"));
+            ui->teePoistoNappi->setEnabled(false);
+            return;
+        }
+        if( !ohitaAlvLukko && kp()->alvIlmoitukset()->onkoIlmoitettu(pvm) ) {
+            ui->poistoLabel->setText( tr("Tositteita ei voi poistaa kaudelta, jolta on annettu alv-ilmoitus"));
             ui->teePoistoNappi->setEnabled(false);
             return;
         }
